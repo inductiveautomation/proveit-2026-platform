@@ -1,0 +1,8 @@
+# Global owners
+/*                                      @ia-eknorr @ia-tearnest
+
+# Config files and dotfiles
+/.*                                     @inductiveautomation/sales-engineering
+
+# Shared resources
+/shared/ignition-gateway/*              @inductiveautomation/sales-engineering

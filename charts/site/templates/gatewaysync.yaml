@@ -1,0 +1,109 @@
+{{- if .Values.stoker.enabled }}
+apiVersion: stoker.io/v1alpha1
+kind: GatewaySync
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  git:
+    repo: {{ .Values.stoker.git.repo | quote }}
+    ref: {{ .Values.stoker.git.ref | quote }}
+    auth:
+      sshKey:
+        secretRef:
+          name: git-sync-secret
+          key: ssh
+        knownHosts:
+          secretRef:
+            name: git-sync-secret
+            key: known_hosts
+  polling:
+    enabled: {{ .Values.stoker.polling.enabled }}
+    interval: {{ .Values.stoker.polling.interval | quote }}
+  agent:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 512Mi
+  gateway:
+    port: 8043
+    tls: true
+    api:
+      secretName: ignition-api-key
+      secretKey: apiKey
+  sync:
+    defaults:
+      excludePatterns:
+        - "config/resources/core/ignition/gateway-network-outgoing/**"
+        - "**/gateway-network-incoming/**"
+        - "config/resources/core/ignition/tag-*/MQTT Engine/**"
+        - "config/resources/core/ignition/tag-*/System/**"
+    profiles:
+      site:
+        vars:
+          siteNumber: {{ .Values.siteNumber | quote }}
+        excludePatterns:
+          - "config/resources/core/ignition/tag-definition/default/**"
+        mappings:
+          - source: "services/site/projects"
+            destination: "projects"
+          - source: "services/site/config/resources/core"
+            destination: "config/resources/core"
+          - source: "services/site/config/resources/{{ .Values.site.gateway.deploymentMode }}"
+            destination: "config/resources/{{ .Values.site.gateway.deploymentMode }}"
+            patches:
+              - file: "com.cirruslink.mqtt.transmission.gateway/transmitter/SiteTransmitter/config.json"
+                set:
+                  edgeNodeId: "site{{`{{.Vars.siteNumber}}`}}"
+              - file: "ignition/system-properties/config.json"
+                set:
+                  systemName: "site{{`{{.Vars.siteNumber}}`}}"
+          - source: "shared/scripts"
+            destination: "projects/site/ignition/script-python/exchange/proveit2026"
+          - source: "shared/udts"
+            destination: "config/resources/core/ignition/tag-type-definition/default"
+          - source: "shared/config/factory-config.json"
+            destination: "factory-config.json"
+          - source: "target-ref.json"
+            destination: "target-ref.json"
+            patches:
+              - set:
+                  version: "{{`{{.Ref}}`}}"
+      {{- range $i := until (int .Values.areaCount) }}
+      {{- $areaNum := add1 $i }}
+      area{{ $areaNum }}:
+        vars:
+          siteNumber: {{ $.Values.siteNumber | quote }}
+          areaNumber: {{ $areaNum | quote }}
+        excludePatterns:
+          - "config/resources/core/ignition/tag-definition/edge/**"
+        mappings:
+          - source: "services/area/projects"
+            destination: "projects"
+          - source: "services/area/config/resources/core"
+            destination: "config/resources/core"
+          - source: "services/area/config/resources/{{ $.Values.areaDefaults.gateway.deploymentMode }}"
+            destination: "config/resources/{{ $.Values.areaDefaults.gateway.deploymentMode }}"
+            patches:
+              - file: "com.cirruslink.mqtt.transmission.gateway/transmitter/AreaTransmitter/config.json"
+                set:
+                  edgeNodeId: "site{{`{{.Vars.siteNumber}}`}}-area{{`{{.Vars.areaNumber}}`}}"
+              - file: "ignition/system-properties/config.json"
+                set:
+                  systemName: "site{{`{{.Vars.siteNumber}}`}}-area{{`{{.Vars.areaNumber}}`}}"
+          - source: "shared/scripts"
+            destination: "projects/area/ignition/script-python/exchange/proveit2026"
+          - source: "shared/udts"
+            destination: "config/resources/core/ignition/tag-type-definition/edge"
+          - source: "shared/config/factory-config.json"
+            destination: "factory-config.json"
+          - source: "target-ref.json"
+            destination: "target-ref.json"
+            patches:
+              - set:
+                  version: "{{`{{.Ref}}`}}"
+      {{- end }}
+{{- end }}

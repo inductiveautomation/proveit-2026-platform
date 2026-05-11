@@ -1,0 +1,26 @@
+# Deploy full Headlamp dashboard in mgmt cluster
+deployDashboard: true
+
+headlamp:
+  ingress:
+    annotations:
+      kubernetes.io/ingress.class: alb
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/backend-protocol: HTTP
+      alb.ingress.kubernetes.io/load-balancer-name: alb-mgmt-ext
+      alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      alb.ingress.kubernetes.io/group.name: alb-mgmt-ext-group
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS":443}]'
+      alb.ingress.kubernetes.io/ssl-redirect: '443'
+      alb.ingress.kubernetes.io/certificate-arn: arn:aws:eks:<your-region>:<your-account-id>:certificate/<certificate-id>
+      alb.ingress.kubernetes.io/healthcheck-path: /
+      alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+      alb.ingress.kubernetes.io/success-codes: 200,302
+      external-dns.alpha.kubernetes.io/ttl: "60"
+      external-dns.alpha.kubernetes.io/hostname: headlamp.mgmt.demo.ignitionproveit.com
+    hosts:
+      - host: headlamp.mgmt.demo.ignitionproveit.com
+        paths:
+          - path: /
+            type: Prefix

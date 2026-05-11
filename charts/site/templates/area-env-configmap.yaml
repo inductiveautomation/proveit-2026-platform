@@ -1,0 +1,21 @@
+{{- range $i := until (int .Values.areaCount) }}
+{{- $areaNum := add1 $i }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: area-{{ $areaNum }}-env
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  PROVEIT_SITE_NUMBER: {{ $.Values.siteNumber | quote }}
+  PROVEIT_GATEWAY_TYPE: "area"
+  PROVEIT_GATEWAY_NAME: "site{{ $.Values.siteNumber }}-area{{ $areaNum }}"
+  PROVEIT_AREA_NUMBER: {{ $areaNum | quote }}
+  PROVEIT_DEPLOYMENT_MODE: {{ $.Values.areaDefaults.gateway.deploymentMode | default "" | quote }}
+  PROVEIT_SITE_NAME: {{ $.Values.factory.siteName | quote }}
+  PROVEIT_SITE_LOCATION: {{ $.Values.factory.location | quote }}
+  PROVEIT_LINE_COUNT: {{ $.Values.factory.lineCount | quote }}
+  PROVEIT_TANK_COUNT: {{ $.Values.factory.tankCount | quote }}
+  PROVEIT_VAT_COUNT: {{ $.Values.factory.vatCount | quote }}
+{{- end }}

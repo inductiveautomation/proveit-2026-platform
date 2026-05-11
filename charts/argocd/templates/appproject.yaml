@@ -1,0 +1,97 @@
+# Management Project
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: mgmt
+  namespace: argocd
+  annotations:
+    "helm.sh/resource-policy": keep
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Management cluster infrastructure"
+  sourceRepos:
+    - "org-<github-app-id>@github.com:<your-org>/<your-repo>.git"
+  destinations:
+    - namespace: "*"
+      server: "https://kubernetes.default.svc"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+---
+# Development Project
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: dev
+  namespace: argocd
+  annotations:
+    "helm.sh/resource-policy": keep
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Development Environment"
+  sourceRepos:
+    - "org-<github-app-id>@github.com:<your-org>/<your-repo>.git"
+  destinations:
+    - namespace: "*"
+      name: "dev-cluster"
+      server: "https://arn:aws:eks:<your-region>:<your-account-id>:cluster/proveit-dev"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+---
+# Staging Project
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: stg
+  namespace: argocd
+  annotations:
+    "helm.sh/resource-policy": keep
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Staging Environment"
+  sourceRepos:
+    - "org-<github-app-id>@github.com:<your-org>/<your-repo>.git"
+  destinations:
+    - namespace: "*"
+      name: "stg-cluster"
+      server: "https://arn:aws:eks:<your-region>:<your-account-id>:cluster/proveit-stg"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+---
+# Production Project
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: prd
+  namespace: argocd
+  annotations:
+    "helm.sh/resource-policy": keep
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Production Environment"
+  sourceRepos:
+    - "org-<github-app-id>@github.com:<your-org>/<your-repo>.git"
+  destinations:
+    - namespace: "*"
+      server: "https://arn:aws:eks:<your-region>:<your-account-id>:cluster/proveit-prd"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

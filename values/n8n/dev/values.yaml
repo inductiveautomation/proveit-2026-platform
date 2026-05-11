@@ -1,0 +1,21 @@
+# n8n DEV Environment
+
+environment: dev
+
+n8n:
+  main:
+    config:
+      generic:
+        # Set timezone for workflow scheduling
+        timezone: America/Los_Angeles
+
+  ingress:
+    annotations:
+      alb.ingress.kubernetes.io/group.name: alb-dev-ext-group
+      alb.ingress.kubernetes.io/load-balancer-name: alb-dev-ext
+      external-dns.alpha.kubernetes.io/hostname: n8n.dev.demo.ignitionproveit.com
+    hosts:
+      - host: n8n.dev.demo.ignitionproveit.com
+        paths:
+          - /
+    tls: []

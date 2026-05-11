@@ -1,0 +1,108 @@
+# Site Common - PRD Environment
+
+# Stoker — GitOps sync operator (ref updated by Kargo promotions)
+stoker:
+  enabled: true
+  git:
+    ref: 6.8.0
+
+database:
+  enabled: true
+
+# S3 Modules (AWS Mountpoint CSI Driver)
+s3Modules:
+  enabled: true
+  bucketName: proveit-prd-ignition-modules
+
+# YAML Anchors
+x-image: &image
+  tag: "8.3.6"
+
+# =============================================================================
+# Gateway Network - Enterprise GAN Connection (PRD only)
+# =============================================================================
+# Site gateways connect to enterprise for remote tag browsing/proxying
+site:
+  image: *image
+  gateway:
+    dataVolumeStorageSize: 100Gi
+    envFrom:
+      - configMapRef:
+          name: site-env
+    env:
+      GATEWAY_NETWORK_ALLOWEDPROXYHOPS: "0"
+    gan:
+      outgoingConnections:
+        - host: gan.enterprise.prd.demo.ignitionproveit.com
+          port: 8060
+  certManager:
+    ganIssuer:
+      create: false
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer
+
+# =============================================================================
+# Shared GAN CA - All sites use ClusterIssuer for cross-site trust
+# =============================================================================
+sharedGanCA:
+  name: prd-site-gan-issuer
+  secretSync:
+    enabled: true
+
+areaDefaults:
+  certManager:
+    ganIssuer:
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer
+
+area1:
+  image: *image
+  gateway:
+    envFrom:
+      - configMapRef:
+          name: area-1-env
+    env:
+      GATEWAY_NETWORK_ALLOWEDPROXYHOPS: "0"
+  certManager:
+    ganIssuer:
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer
+
+area2:
+  image: *image
+  gateway:
+    envFrom:
+      - configMapRef:
+          name: area-2-env
+    env:
+      GATEWAY_NETWORK_ALLOWEDPROXYHOPS: "0"
+  certManager:
+    ganIssuer:
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer
+
+area3:
+  image: *image
+  gateway:
+    envFrom:
+      - configMapRef:
+          name: area-3-env
+    env:
+      GATEWAY_NETWORK_ALLOWEDPROXYHOPS: "0"
+  certManager:
+    ganIssuer:
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer
+
+area4:
+  image: *image
+  gateway:
+    envFrom:
+      - configMapRef:
+          name: area-4-env
+    env:
+      GATEWAY_NETWORK_ALLOWEDPROXYHOPS: "0"
+  certManager:
+    ganIssuer:
+      nameOverride: prd-site-gan-issuer
+      kind: ClusterIssuer

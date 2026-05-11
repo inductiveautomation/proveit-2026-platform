@@ -1,0 +1,18 @@
+dependencies:
+- name: ignition
+  repository: https://charts.ia.io
+  version: 0.2.0
+- name: ignition
+  repository: https://charts.ia.io
+  version: 0.2.0
+- name: ignition
+  repository: https://charts.ia.io
+  version: 0.2.0
+- name: ignition
+  repository: https://charts.ia.io
+  version: 0.2.0
+- name: ignition
+  repository: https://charts.ia.io
+  version: 0.2.0
+digest: sha256:19cab10bf1643b9ef8d7faff8d4ded65b13db91fc84a58f678ad63a5405f9d0c
+generated: "2026-01-17T03:52:23.583712-08:00"

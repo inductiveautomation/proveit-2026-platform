@@ -1,0 +1,65 @@
+# Site 1 common configuration (shared across all environments)
+siteNumber: 1
+
+# Stoker git repository (same for all environments, ref is set per-environment via Kargo)
+stoker:
+  git:
+    repo: "org-<github-app-id>@github.com:<your-org>/<your-repo>.git"
+
+# External Secrets - use shared secret for all sites
+externalSecrets:
+  secretName: "proveit/platform/ignition-site"
+
+# Common ingress configuration (shared ALB annotations)
+x-ingress-common: &ingress-common
+  enabled: true
+  className: alb
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/backend-protocol: HTTPS
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /StatusPing
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTPS
+    alb.ingress.kubernetes.io/success-codes: "200"
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:eks:<your-region>:<your-account-id>:certificate/<certificate-id>
+    external-dns.alpha.kubernetes.io/ttl: "60"
+  tls:
+    enabled: false
+
+site:
+  ingress:
+    <<: *ingress-common
+
+# GAN anchor for areas to connect to site gateway
+x-gan-config: &gan-config
+  gan:
+    outgoingConnections:
+      - host: site1
+        port: 8060
+
+area1:
+  gateway:
+    <<: *gan-config
+  ingress:
+    <<: *ingress-common
+
+area2:
+  gateway:
+    <<: *gan-config
+  ingress:
+    <<: *ingress-common
+
+area3:
+  gateway:
+    <<: *gan-config
+  ingress:
+    <<: *ingress-common
+
+area4:
+  gateway:
+    <<: *gan-config
+  ingress:
+    <<: *ingress-common

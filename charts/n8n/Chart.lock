@@ -1,0 +1,6 @@
+dependencies:
+- name: n8n
+  repository: oci://8gears.container-registry.com/library
+  version: 1.0.0
+digest: sha256:0d005067d3f347febbb6640fe05b034d831f4484233867747d7c4f9c07142946
+generated: "2026-02-05T19:40:22.585989-08:00"

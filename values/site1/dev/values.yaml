@@ -1,0 +1,68 @@
+# Site 1 - DEV Environment
+
+# Factory Configuration
+factory:
+  siteName: "Site 1"
+  location: "Dallas, TX"
+  lineCount: 3
+  tankCount: 8
+  vatCount: 5
+
+# YAML Anchors
+x-gateway-env: &gateway-env
+  # Must match directory in app repo: services/{site,area}/config/resources/{mode}/
+  deploymentMode: dev-cloud
+
+x-ingress-env: &ingress-env-annotations
+  alb.ingress.kubernetes.io/group.name: alb-dev-ext-group
+  alb.ingress.kubernetes.io/load-balancer-name: alb-dev-ext
+
+# Gateway Configuration
+areaDefaults:
+  gateway:
+    <<: *gateway-env
+
+site:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: site1.dev.demo.ignitionproveit.com
+    hostOverride: site1.dev.demo.ignitionproveit.com
+
+area1:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area1.site1.dev.demo.ignitionproveit.com
+    hostOverride: area1.site1.dev.demo.ignitionproveit.com
+
+area2:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area2.site1.dev.demo.ignitionproveit.com
+    hostOverride: area2.site1.dev.demo.ignitionproveit.com
+
+area3:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area3.site1.dev.demo.ignitionproveit.com
+    hostOverride: area3.site1.dev.demo.ignitionproveit.com
+
+area4:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area4.site1.dev.demo.ignitionproveit.com
+    hostOverride: area4.site1.dev.demo.ignitionproveit.com

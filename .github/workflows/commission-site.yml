@@ -1,0 +1,220 @@
+---
+name: Commission Site
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: 'Target Environment'
+        required: true
+        type: choice
+        options:
+          - dev
+          - stg
+          - prd
+      site_name:
+        description: 'Site Name'
+        required: true
+        type: string
+      site_location:
+        description: 'Site Location'
+        required: true
+        type: string
+      line_count:
+        description: 'Line Count (1-4)'
+        required: true
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+      storage_tank_count:
+        description: 'Storage Tank Count (1-8)'
+        required: true
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+          - '6'
+          - '7'
+          - '8'
+      mixing_vat_count:
+        description: 'Mixing Vat Count (1-8)'
+        required: true
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+          - '6'
+          - '7'
+          - '8'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs
+        run: |
+          VALID=true
+
+          # Validate environment
+          if [[ ! "${{ inputs.target_environment }}" =~ ^(dev|stg|prd)$ ]]; then
+            echo "::error::Invalid target_environment: '${{ inputs.target_environment }}'. Must be dev, stg, or prd."
+            VALID=false
+          fi
+
+          # Validate site_name is not empty
+          if [[ -z "${{ inputs.site_name }}" ]]; then
+            echo "::error::site_name cannot be empty."
+            VALID=false
+          fi
+
+          # Validate site_location is not empty
+          if [[ -z "${{ inputs.site_location }}" ]]; then
+            echo "::error::site_location cannot be empty."
+            VALID=false
+          fi
+
+          # Validate line_count is 1-4
+          if [[ ! "${{ inputs.line_count }}" =~ ^[1-4]$ ]]; then
+            echo "::error::line_count must be between 1 and 4."
+            VALID=false
+          fi
+
+          if [[ ! "${{ inputs.storage_tank_count }}" =~ ^[1-8]$ ]]; then
+            echo "::error::storage_tank_count must be between 1 and 8."
+            VALID=false
+          fi
+
+          if [[ ! "${{ inputs.mixing_vat_count }}" =~ ^[1-8]$ ]]; then
+            echo "::error::mixing_vat_count must be between 1 and 8."
+            VALID=false
+          fi
+
+          if [[ "$VALID" == "false" ]]; then
+            exit 1
+          fi
+
+          echo "All inputs validated successfully."
+
+      - name: Generate GitHub App token
+        id: generate-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.UPDATE_BOT_APP_ID }}
+          private-key: ${{ secrets.UPDATE_BOT_PRIVATE_KEY }}
+          owner: <owner-name>
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          token: ${{ steps.generate-token.outputs.token }}
+          fetch-depth: 0
+
+      - name: Make script executable
+        run: chmod +x scripts/commission-site/add-site.sh
+
+      - name: Commission new site
+        id: commission
+        run: |
+          ./scripts/commission-site/add-site.sh \
+            "${{ inputs.target_environment }}" \
+            "${{ inputs.site_name }}" \
+            "${{ inputs.site_location }}" \
+            "${{ inputs.line_count }}" \
+            "${{ inputs.storage_tank_count }}" \
+            "${{ inputs.mixing_vat_count }}"
+
+          # Add step summary
+          echo "### ⚙️ Site Added to Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Site Name:** ${{ inputs.site_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Site Location:** ${{ inputs.site_location }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Target Environment:** ${{ inputs.target_environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Line Count:** ${{ inputs.line_count }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Storage Tank Count:** ${{ inputs.storage_tank_count }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Mixing Vat Count:** ${{ inputs.mixing_vat_count }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit and create pull request
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+        run: |
+          git add values/
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          # Use the site number determined by the add-site.sh script
+          SITE_NUM="${{ steps.commission.outputs.site_num }}"
+          echo "Using site${SITE_NUM} for ${{ inputs.target_environment }} environment (determined by add-site.sh)"
+
+          # Create a new branch
+          BRANCH_NAME="commission-site${SITE_NUM}-${{ inputs.target_environment }}"
+          git checkout -b "$BRANCH_NAME"
+
+          # Commit changes
+          git commit -m "Commission site${SITE_NUM} for ${{ inputs.target_environment }} environment
+
+          Site Name: ${{ inputs.site_name }}
+          Site Location: ${{ inputs.site_location }}
+          Line Count: ${{ inputs.line_count }}
+          Storage Tank Count: ${{ inputs.storage_tank_count }}
+          Mixing Vat Count: ${{ inputs.mixing_vat_count }}
+
+          Co-Authored-By: github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
+
+          # Push branch
+          git push -u origin "$BRANCH_NAME"
+
+          # Create pull request and capture URL
+          PR_URL=$(gh pr create \
+            --title "Commission site${SITE_NUM} for ${{ inputs.target_environment }} environment" \
+            --body "$(cat <<EOF
+          ## ⚙️ Site Configuration
+
+          - **Site Name**: ${{ inputs.site_name }}
+          - **Site Location**: ${{ inputs.site_location }}
+          - **Target Environment**: ${{ inputs.target_environment }}
+          - **Line Count**: ${{ inputs.line_count }}
+          - **Storage Tank Count**: ${{ inputs.storage_tank_count }}
+          - **Mixing Vat Count**: ${{ inputs.mixing_vat_count }}
+
+          ## 📝 Changes
+
+          This PR adds the ${{ inputs.target_environment }} environment configuration for site${SITE_NUM}.
+
+          ## 🚀 Deployment
+
+          Once merged, ArgoCD will automatically deploy this site to the ${{ inputs.target_environment }} environment.
+
+          ---
+          🤖 Generated by commission-site workflow
+          EOF
+          )" \
+            --base main)
+
+          # Extract PR number from URL
+          PR_NUMBER=$(echo "$PR_URL" | grep -oE '[0-9]+$')
+
+          echo "Pull request created successfully"
+
+          # Add step summary
+          echo "### 🎉 Pull Request Created" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** \`$BRANCH_NAME\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **PR Title:** Commission site${SITE_NUM} for ${{ inputs.target_environment }} environment" >> $GITHUB_STEP_SUMMARY
+          echo "- **PR Number:** [#${PR_NUMBER}]($PR_URL)" >> $GITHUB_STEP_SUMMARY

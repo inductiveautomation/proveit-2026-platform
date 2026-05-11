@@ -1,0 +1,44 @@
+# Default values for n8n chart
+
+# Environment identifier (dev, stg, prd)
+environment: dev
+
+# External Secrets configuration
+externalSecrets:
+  # Refresh interval for syncing secrets
+  refreshInterval: 1h
+  # ClusterSecretStore for AWS Secrets Manager
+  clusterSecretStore: infisical-store
+  # Path prefix in AWS Secrets Manager
+  awsSecretPath: proveit/platform
+
+# PGO Secret Sync configuration
+pgoSecretSync:
+  enabled: true
+  refreshInterval: 1h
+  secretName: pgo-pguser-n8n
+  sourceNamespace: pgo
+
+# n8n subchart values - see common-values.yaml for full configuration
+n8n:
+  image:
+    tag: "1.123.17"
+
+  main:
+    persistence:
+      enabled: true
+      type: dynamic
+      storageClass: gp3-retain
+      size: 5Gi
+
+    config:
+      database:
+        type: postgresdb
+        postgresdb:
+          host: pgo-pgbouncer.pgo.svc
+          port: 5432
+          database: n8n
+
+  ingress:
+    enabled: true
+    className: alb

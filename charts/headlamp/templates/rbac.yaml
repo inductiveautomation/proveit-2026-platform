@@ -1,0 +1,229 @@
+# ServiceAccount for Headlamp reader access
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: headlamp-reader
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "headlamp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
+# Read-only ClusterRole for Headlamp dashboard
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: headlamp-reader
+  labels:
+    {{- include "headlamp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  # Core resources
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - pods/status
+      - services
+      - services/status
+      - endpoints
+      - persistentvolumeclaims
+      - persistentvolumeclaims/status
+      - persistentvolumes
+      - persistentvolumes/status
+      - configmaps
+      - secrets
+      - nodes
+      - nodes/status
+      - namespaces
+      - namespaces/status
+      - events
+      - serviceaccounts
+      - resourcequotas
+      - limitranges
+      - replicationcontrollers
+      - replicationcontrollers/status
+    verbs: ["get", "list", "watch"]
+
+  # Apps
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+      - deployments/status
+      - daemonsets
+      - daemonsets/status
+      - replicasets
+      - replicasets/status
+      - statefulsets
+      - statefulsets/status
+      - controllerrevisions
+    verbs: ["get", "list", "watch"]
+
+  # Batch
+  - apiGroups: ["batch"]
+    resources:
+      - jobs
+      - jobs/status
+      - cronjobs
+      - cronjobs/status
+    verbs: ["get", "list", "watch"]
+
+  # Networking
+  - apiGroups: ["networking.k8s.io"]
+    resources:
+      - ingresses
+      - ingresses/status
+      - networkpolicies
+      - ingressclasses
+    verbs: ["get", "list", "watch"]
+
+  # RBAC
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - roles
+      - rolebindings
+      - clusterroles
+      - clusterrolebindings
+    verbs: ["get", "list", "watch"]
+
+  # Storage
+  - apiGroups: ["storage.k8s.io"]
+    resources:
+      - storageclasses
+      - volumeattachments
+      - volumeattachments/status
+      - csinodes
+      - csidrivers
+      - csistoragecapacities
+    verbs: ["get", "list", "watch"]
+
+  # Autoscaling
+  - apiGroups: ["autoscaling"]
+    resources:
+      - horizontalpodautoscalers
+      - horizontalpodautoscalers/status
+    verbs: ["get", "list", "watch"]
+
+  # Policy
+  - apiGroups: ["policy"]
+    resources:
+      - poddisruptionbudgets
+      - poddisruptionbudgets/status
+    verbs: ["get", "list", "watch"]
+
+  # Metrics
+  - apiGroups: ["metrics.k8s.io"]
+    resources:
+      - pods
+      - nodes
+    verbs: ["get", "list"]
+
+  # ArgoCD
+  - apiGroups: ["argoproj.io"]
+    resources:
+      - applications
+      - applications/status
+      - applicationsets
+      - applicationsets/status
+      - appprojects
+    verbs: ["get", "list", "watch"]
+
+  # Kargo
+  - apiGroups: ["kargo.akuity.io"]
+    resources:
+      - stages
+      - warehouses
+      - freights
+      - promotions
+      - projects
+    verbs: ["get", "list", "watch"]
+
+  # Cert-Manager
+  - apiGroups: ["cert-manager.io"]
+    resources:
+      - certificates
+      - certificates/status
+      - certificaterequests
+      - certificaterequests/status
+      - issuers
+      - clusterissuers
+    verbs: ["get", "list", "watch"]
+
+  # External Secrets
+  - apiGroups: ["external-secrets.io"]
+    resources:
+      - externalsecrets
+      - externalsecrets/status
+      - secretstores
+      - clustersecretstores
+    verbs: ["get", "list", "watch"]
+
+  # Traefik
+  - apiGroups: ["traefik.io", "traefik.containo.us"]
+    resources:
+      - ingressroutes
+      - ingressroutetcps
+      - ingressrouteudps
+      - middlewares
+      - middlewaretcps
+      - tlsoptions
+      - tlsstores
+      - traefikservices
+      - serverstransports
+    verbs: ["get", "list", "watch"]
+
+  # Ignition (custom resources if any)
+  - apiGroups: ["ignition.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+
+  # Discovery for CRDs
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources:
+      - customresourcedefinitions
+    verbs: ["get", "list", "watch"]
+
+  # API discovery
+  - nonResourceURLs:
+      - /api
+      - /api/*
+      - /apis
+      - /apis/*
+      - /healthz
+      - /healthz/*
+      - /version
+      - /openapi/*
+    verbs: ["get"]
+---
+# ClusterRoleBinding for headlamp-reader
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-reader
+  labels:
+    {{- include "headlamp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: headlamp-reader
+subjects:
+  - kind: ServiceAccount
+    name: headlamp-reader
+    namespace: {{ .Release.Namespace }}
+---
+# Long-lived token Secret for the ServiceAccount (for kubeconfig use)
+# Required for multi-cluster kubeconfig authentication
+apiVersion: v1
+kind: Secret
+metadata:
+  name: headlamp-reader-token
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "headlamp.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    kubernetes.io/service-account.name: headlamp-reader
+type: kubernetes.io/service-account-token

@@ -1,0 +1,70 @@
+# Site 2 dev environment configuration
+# Note: stoker.git.ref is managed via site-common by Kargo promotions
+
+# Factory configuration (all settings for easy site commissioning)
+factory:
+  siteName: "Site 2"
+  location: "Dallas, TX"
+  lineCount: 2
+  tankCount: 3
+  vatCount: 2
+
+# Environment-specific gateway settings
+# deploymentMode must match a directory in app repo: services/{site,area}/config/resources/{mode}/
+x-gateway-env: &gateway-env
+  deploymentMode: dev-cloud
+
+# Environment-specific ingress annotations
+x-ingress-env: &ingress-env-annotations
+  alb.ingress.kubernetes.io/group.name: alb-dev-ext-group
+  alb.ingress.kubernetes.io/load-balancer-name: alb-dev-ext
+
+# Set deploymentMode for site and area gateways
+areaDefaults:
+  gateway:
+    <<: *gateway-env
+
+site:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: site2.dev.demo.ignitionproveit.com
+    hostOverride: site2.dev.demo.ignitionproveit.com
+
+area1:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area1.site2.dev.demo.ignitionproveit.com
+    hostOverride: area1.site2.dev.demo.ignitionproveit.com
+
+area2:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area2.site2.dev.demo.ignitionproveit.com
+    hostOverride: area2.site2.dev.demo.ignitionproveit.com
+
+area3:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area3.site2.dev.demo.ignitionproveit.com
+    hostOverride: area3.site2.dev.demo.ignitionproveit.com
+
+area4:
+  gateway:
+    <<: *gateway-env
+  ingress:
+    annotations:
+      <<: *ingress-env-annotations
+      external-dns.alpha.kubernetes.io/hostname: area4.site2.dev.demo.ignitionproveit.com
+    hostOverride: area4.site2.dev.demo.ignitionproveit.com

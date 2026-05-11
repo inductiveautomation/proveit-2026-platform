@@ -1,0 +1,2 @@
+# RBAC only - Headlamp dashboard runs in mgmt cluster
+deployDashboard: false

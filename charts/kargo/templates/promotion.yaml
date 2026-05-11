@@ -1,0 +1,52 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: app-promotion
+  namespace: kargo-proveit
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  vars:
+  - name: sourceRepo
+    value: org-<github-app-id>@github.com:<your-org>/<your-repo>.git
+  - name: gitopsRepo
+    value: org-<github-app-id>@github.com:<your-org>/<your-repo>.git
+  steps:
+  # Clone the GitOps platform repository
+  - uses: git-clone
+    config:
+      repoURL: '${{ `{{ vars.gitopsRepo }}` }}'
+      checkout:
+      - branch: main
+        path: ./out
+
+  # Update stoker.git.ref for all sites via site-common
+  - uses: yaml-update
+    as: update-git-ref
+    config:
+      path: ./out/values/site-common/${{ `{{ ctx.stage }}` }}/values.yaml
+      updates:
+      - key: stoker.git.ref
+        value: '${{ `{{ commitFrom(vars.sourceRepo).Tag }}` }}'
+
+  # Commit changes
+  - uses: git-commit
+    as: commit
+    config:
+      path: ./out
+      message: 'Update ${{ `{{ ctx.stage }}` }} to ${{ `{{ commitFrom(vars.sourceRepo).Tag }}` }}'
+
+  # Push changes
+  - uses: git-push
+    config:
+      path: ./out
+
+  # Trigger ArgoCD sync for all applications in this stage
+  - uses: argocd-update
+    as: sync-applications
+    config:
+      apps:
+      - namespace: argocd
+        selector:
+          matchLabels:
+            env: ${{ `{{ ctx.stage }}` }}

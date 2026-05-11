@@ -1,0 +1,6 @@
+dependencies:
+- name: stoker-operator
+  repository: oci://ghcr.io/ia-eknorr/charts
+  version: 0.5.1
+digest: sha256:d8cb0813abedd6c3473e5257824f8a7c926f54b5ff03f894c225b225a182c1e8
+generated: "2026-03-06T14:58:46.744789-08:00"

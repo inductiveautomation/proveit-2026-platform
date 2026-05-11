@@ -1,0 +1,12 @@
+pgo:
+  replicas: 2
+
+# Database users - each entry creates a user and database(s)
+# PGO auto-generates passwords and stores them in secrets: pgo-pguser-{name}
+users: []
+
+# Enable ClusterSecretStore for ignition to read database credentials
+# This creates RBAC and a ClusterSecretStore that site namespaces can use
+ignitionSecretAccess:
+  enabled: false
+  secretName: pgo-pguser-ignition

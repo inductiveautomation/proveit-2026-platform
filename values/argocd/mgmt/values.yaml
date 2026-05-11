@@ -1,0 +1,40 @@
+argo-cd:
+  global:
+    domain: argocd.mgmt.demo.ignitionproveit.com
+  server:
+    ingress:
+      annotations:
+        kubernetes.io/ingress.class: alb
+        alb.ingress.kubernetes.io/scheme: internet-facing
+        alb.ingress.kubernetes.io/target-type: ip
+        alb.ingress.kubernetes.io/backend-protocol: HTTP
+        alb.ingress.kubernetes.io/load-balancer-name: alb-mgmt-ext
+        alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+        alb.ingress.kubernetes.io/group.name: alb-mgmt-ext-group
+        alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS":443}]'
+        alb.ingress.kubernetes.io/ssl-redirect: '443'
+        alb.ingress.kubernetes.io/certificate-arn: arn:aws:eks:<your-region>:<your-account-id>:certificate/<certificate-id>
+        alb.ingress.kubernetes.io/healthcheck-path: /healthz
+        alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+        alb.ingress.kubernetes.io/success-codes: 200,302
+        external-dns.alpha.kubernetes.io/ttl: "60"
+        external-dns.alpha.kubernetes.io/hostname: argocd.mgmt.demo.ignitionproveit.com
+      ingressClassName: alb
+  configs:
+    cm:
+      kustomize.buildOptions: --enable-helm
+      timeout.reconciliation: 15s
+      ui.theme: "auto"
+      oidc.config: |
+        name: Keycloak
+        issuer: https://auth.demo.ignitionproveit.com/realms/prove-it
+        clientID: argocd
+        enablePKCEAuthentication: true
+        requestedScopes: ["openid", "profile", "email", "groups"]
+    params:
+      server.insecure: true
+    rbac:
+      policy.default: role:readonly
+      policy.csv: |
+        g, argocd-admins, role:admin
+        g, argocd-readonly, role:readonly

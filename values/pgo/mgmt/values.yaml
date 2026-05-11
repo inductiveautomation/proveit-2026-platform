@@ -1,0 +1,13 @@
+storage:
+  className: gp3-retain
+
+keycloakSecretAccess:
+  enabled: true
+
+pgo:
+  replicas: 2
+
+users:
+- name: keycloak
+  databases:
+  - keycloak

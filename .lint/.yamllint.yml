@@ -1,0 +1,15 @@
+---
+extends: default
+
+ignore: |
+  services/
+  charts/*/templates/
+  charts/*/crds/
+
+rules:
+  line-length: false
+  truthy: false
+  document-start: disable
+  indentation:
+    indent-sequences: whatever
+  comments-indentation: disable

@@ -1,0 +1,97 @@
+# Headlamp Dashboard Configuration
+
+# Deploy the Headlamp dashboard (true for mgmt, false for remote clusters)
+# When false, only RBAC resources are created for remote cluster access
+deployDashboard: false
+
+# Headlamp subchart configuration (only used when deployDashboard: true)
+headlamp:
+  replicaCount: 2
+
+  image:
+    tag: "v0.40.0"
+
+  serviceAccount:
+    create: false  # We create our own with sync-wave
+    name: headlamp-reader
+
+  # Disable default cluster-admin binding - we use read-only
+  clusterRoleBinding:
+    create: false
+
+  ingress:
+    enabled: true
+    ingressClassName: alb
+
+  # Volume for multi-cluster kubeconfig
+  volumes:
+    - name: kubeconfig
+      secret:
+        secretName: headlamp-kubeconfig
+        optional: false
+
+  volumeMounts:
+    - name: kubeconfig
+      mountPath: /home/headlamp/.kube
+      readOnly: true
+
+  # Point to mounted kubeconfig
+  env:
+    - name: KUBECONFIG
+      value: /home/headlamp/.kube/config
+
+  config:
+    # Watch for plugin changes (installed by sidecar)
+    watchPlugins: true
+    # Load clusters from kubeconfig (in-cluster "main" will also exist but can be ignored)
+    extraArgs:
+      - "-kubeconfig=/home/headlamp/.kube/config"
+
+    # OIDC Configuration for Keycloak authentication
+    oidc:
+      # Use external secret for client credentials
+      externalSecret:
+        enabled: true
+        name: headlamp-oidc
+      # OIDC settings
+      clientID: headlamp
+      clientSecret: ""  # Loaded from external secret
+      issuerURL: https://auth.demo.ignitionproveit.com/realms/prove-it
+      scopes: "openid,profile,email,groups"
+      # Enable PKCE for enhanced security
+      usePKCE: true
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Plugin Manager - installs plugins from Artifact Hub
+  pluginsManager:
+    enabled: true
+    configContent: |
+      plugins:
+        - name: headlamp_cert-manager
+          source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_cert-manager
+          version: 0.1.0
+
+# External Secrets configuration
+externalSecrets:
+  clusterSecretStore: aws-secrets-manager
+  refreshInterval: 1h
+  oidcSecretName: proveit/platform/headlamp-oidc
+  kubeconfigSecretName: proveit/platform/headlamp-kubeconfig
+
+# Cluster endpoints for kubeconfig generation
+clusters:
+  mgmt:
+    name: proveit-mgmt
+  dev:
+    name: proveit-dev
+  stg:
+    name: proveit-stg
+  prd:
+    name: proveit-prd

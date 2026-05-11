@@ -1,0 +1,23 @@
+storage:
+  className: gp3-retain
+
+keycloakSecretAccess:
+  enabled: false
+
+pgo:
+  replicas: 2
+
+users:
+- name: ignition
+  databases:
+  - proveit
+- name: n8n
+  databases:
+  - n8n
+
+n8nSecretAccess:
+  enabled: true
+  secretName: pgo-pguser-n8n
+
+ignitionSecretAccess:
+  enabled: true

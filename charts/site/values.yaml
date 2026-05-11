@@ -1,0 +1,286 @@
+# Default values for site.
+
+# Shared GAN CA - when true, creates ClusterIssuer resources for cross-site GAN trust
+sharedGanCA:
+  create: false
+  name: site-gan-issuer
+  secretSync:
+    enabled: false
+
+# Site configuration
+siteNumber: 1
+areaCount: 4
+
+# Ignition image configuration (shared across all gateways)
+x-image: &ignition-image
+  tag: "8.3.6"
+
+# Site gateway service name for GAN connections (areas connect to this)
+# Template: {release}-site-gateway
+siteGatewayHost: ""
+
+# ============================================================================
+# YAML Anchors - INTERNAL ONLY, DO NOT OVERRIDE
+# ============================================================================
+x-common:
+  preconfigure: &common-preconfigure
+    additionalCmds:
+      - '[ -f "/data/commissioning.json" ] || echo "{}" > /data/commissioning.json'
+
+# ============================================================================
+# Factory Configuration
+# Override in values/site#/{env}/values.yaml for site-specific settings
+# ============================================================================
+factory:
+  siteName: "Site 1"
+  location: "Dallas, TX"
+  lineCount: 2
+  tankCount: 4
+  vatCount: 4
+
+# ============================================================================
+# Stoker — GitOps sync operator
+# ============================================================================
+stoker:
+  enabled: false  # enabled per-environment in site-common/{env}/values.yaml
+  git:
+    repo: ""  # set in values/{site}/common-values.yaml
+    ref: ""   # updated by Kargo promotions via site-common/{env}/values.yaml
+
+  # Polling acts as a recovery safety net
+  polling:
+    enabled: true
+    interval: "5m"
+
+# ============================================================================
+# External Secrets Configuration
+# ============================================================================
+externalSecrets:
+  clusterSecretStore: "aws-secrets-manager"
+  secretName: ""  # defaults to namespace
+  refreshInterval: "1h"
+
+# ============================================================================
+# Database Configuration
+# ============================================================================
+# When enabled, pulls credentials from PGO-generated secret via ClusterSecretStore
+database:
+  enabled: false
+  pgoSecretName: "pgo-pguser-ignition"
+
+# ============================================================================
+# S3 Modules Storage
+# ============================================================================
+# Uses AWS Mountpoint S3 CSI Driver for external Ignition modules (.modl files)
+s3Modules:
+  enabled: false
+  bucketName: ""
+  region: us-west-2
+
+# ============================================================================
+# Area Defaults - Applied to all area gateways
+# ============================================================================
+areaDefaults:
+  image: &area-image
+    <<: *ignition-image
+  commissioning: &area-commissioning
+    acceptIgnitionEULA: true
+    edition: edge
+    acceptModuleLicenses:
+    - com.cirruslink.mqtt.transmission.gateway
+    - com.cirruslink.mqtt.engine.gateway
+    acceptModuleCertificates:
+    - com.cirruslink.mqtt.transmission.gateway
+    - com.cirruslink.mqtt.engine.gateway
+    auth:
+      adminUsername: ""
+  gateway: &area-gateway
+    persistentVolumeClaimRetentionPolicy: Delete
+    dataVolumeStorageSize: 15Gi
+    redundancy:
+      enabled: false
+    tls:
+      enabled: true
+    replicas: 1
+    deploymentMode: ""
+    externalModules:
+      enabled: true
+      pvcName: s3-modules
+      mountReadOnly: false
+      createOptions: {}  # created by site gateway
+    licensing:
+      leasedActivation:
+        secretName: "area-leased-license"
+    gan:
+      outgoingConnections:
+        - host: ""  # Set to {release-name}-site-gateway in values
+          port: 8060
+    env:
+      TZ: America/Chicago
+      GATEWAY_MODULES_ENABLED: |
+        com.inductiveautomation.perspective,
+        com.inductiveautomation.historian,
+        com.inductiveautomation.opcua,
+        com.inductiveautomation.alarm-notification,
+        com.cirruslink.mqtt.engine.gateway,
+        com.cirruslink.mqtt.transmission.gateway
+    jvmArgs:
+      - -Dignition.license.leased-activation-terminate-sessions-on-shutdown=true
+    resourcesEnabled: true
+    resources:
+      limits:
+        cpu: 2000m
+        memory: 8Gi
+      requests:
+        cpu: 500m
+        memory: 2Gi
+    preconfigure: *common-preconfigure
+  certManager: &area-cert-manager
+    enabled: true
+    ganIssuer:
+      create: false
+      nameOverride: site-gan-issuer
+    tlsIssuer:
+      create: false
+      nameOverride: selfsigned-issuer
+      kind: Issuer
+    tlsCertificate:
+      create: true
+
+# ============================================================================
+# Site Gateway (Standard Edition)
+# ============================================================================
+site:
+  podAnnotations:
+    stoker.io/inject: "true"
+    stoker.io/profile: site
+  image: *ignition-image
+  commissioning:
+    acceptIgnitionEULA: true
+    edition: standard
+    acceptModuleLicenses:
+    - com.cirruslink.mqtt.engine.gateway
+    - com.cirruslink.mqtt.transmission.gateway
+    acceptModuleCertificates:
+    - com.cirruslink.mqtt.engine.gateway
+    - com.cirruslink.mqtt.transmission.gateway
+    auth:
+      adminUsername: ""
+  gateway:
+    persistentVolumeClaimRetentionPolicy: Delete
+    dataVolumeStorageSize: 30Gi
+    redundancy:
+      enabled: false
+    tls:
+      enabled: true
+    replicas: 1
+    deploymentMode: ""
+    systemNameUseIndexed: false
+    externalModules:
+      enabled: true
+      pvcName: s3-modules
+      mountReadOnly: false
+      createOptions:
+        accessMode: ReadOnlyMany
+        size: 1Gi
+        helmResourcePolicy: delete
+        other:
+          storageClassName: ""
+    licensing:
+      leasedActivation:
+        secretName: "site-leased-license"
+    env:
+      TZ: America/Chicago
+      GATEWAY_TYPE: SITE
+      GATEWAY_MODULES_ENABLED: |
+        com.inductiveautomation.perspective,
+        com.inductiveautomation.webdev,
+        com.inductiveautomation.historian,
+        com.inductiveautomation.opcua,
+        com.inductiveautomation.alarm-notification,
+        com.inductiveautomation.reporting,
+        com.inductiveautomation.eventstream,
+        com.cirruslink.mqtt.engine.gateway,
+        com.cirruslink.mqtt.transmission.gateway
+    jvmArgs:
+      - -Dignition.license.leased-activation-terminate-sessions-on-shutdown=true
+    resourcesEnabled: true
+    resources:
+      limits:
+        cpu: 4000m
+        memory: 16Gi
+      requests:
+        cpu: 1000m
+        memory: 4Gi
+    preconfigure: *common-preconfigure
+    envFrom:
+      - configMapRef:
+          name: site-env
+  certManager:
+    enabled: true
+    ganIssuer:
+      nameOverride: site-gan-issuer
+      spec:
+        issuerRefName: selfsigned-issuer
+        issuerRefKind: Issuer
+    tlsIssuer:
+      create: false
+      nameOverride: selfsigned-issuer
+      kind: Issuer
+    tlsCertificate:
+      create: true
+
+# ============================================================================
+# Area Gateways (Edge Edition) - Use anchors, only unique values specified
+# ============================================================================
+area1:
+  podAnnotations:
+    stoker.io/inject: "true"
+    stoker.io/profile: area1
+  image: *area-image
+  commissioning: *area-commissioning
+  gateway:
+    <<: *area-gateway
+    envFrom:
+      - configMapRef:
+          name: area-1-env
+  certManager: *area-cert-manager
+
+area2:
+  podAnnotations:
+    stoker.io/inject: "true"
+    stoker.io/profile: area2
+  image: *area-image
+  commissioning: *area-commissioning
+  gateway:
+    <<: *area-gateway
+    envFrom:
+      - configMapRef:
+          name: area-2-env
+  certManager: *area-cert-manager
+
+area3:
+  podAnnotations:
+    stoker.io/inject: "true"
+    stoker.io/profile: area3
+  image: *area-image
+  commissioning: *area-commissioning
+  gateway:
+    <<: *area-gateway
+    envFrom:
+      - configMapRef:
+          name: area-3-env
+  certManager: *area-cert-manager
+
+area4:
+  podAnnotations:
+    stoker.io/inject: "true"
+    stoker.io/profile: area4
+  image: *area-image
+  commissioning: *area-commissioning
+  gateway:
+    <<: *area-gateway
+    envFrom:
+      - configMapRef:
+          name: area-4-env
+  certManager: *area-cert-manager

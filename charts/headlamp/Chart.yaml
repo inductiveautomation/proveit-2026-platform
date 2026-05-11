@@ -1,0 +1,12 @@
+apiVersion: v2
+name: headlamp
+description: Headlamp Kubernetes Dashboard with multi-cluster read-only access
+type: application
+version: 1.1.0
+appVersion: "0.40.0"
+
+dependencies:
+- name: headlamp
+  version: 0.40.0
+  repository: https://kubernetes-sigs.github.io/headlamp/
+  condition: deployDashboard

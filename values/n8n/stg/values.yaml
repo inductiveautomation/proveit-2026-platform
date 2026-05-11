@@ -1,0 +1,21 @@
+# n8n STG Environment
+
+environment: stg
+
+n8n:
+  main:
+    config:
+      generic:
+        # Set timezone for workflow scheduling
+        timezone: America/Los_Angeles
+
+  ingress:
+    annotations:
+      alb.ingress.kubernetes.io/group.name: alb-stg-ext-group
+      alb.ingress.kubernetes.io/load-balancer-name: alb-stg-ext
+      external-dns.alpha.kubernetes.io/hostname: n8n.stg.demo.ignitionproveit.com
+    hosts:
+      - host: n8n.stg.demo.ignitionproveit.com
+        paths:
+          - /
+    tls: []

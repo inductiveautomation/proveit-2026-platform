@@ -1,0 +1,16 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: releases
+  namespace: kargo-proveit
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  interval: 10s
+  subscriptions:
+    - git:
+        repoURL: org-<github-app-id>@github.com:<your-org>/<your-repo>.git
+        commitSelectionStrategy: SemVer
+        discoveryLimit: 10
+        strictSemvers: false
+        includePrereleases: true
